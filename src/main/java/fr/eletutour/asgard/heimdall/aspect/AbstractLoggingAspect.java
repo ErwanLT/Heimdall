@@ -14,44 +14,53 @@ public abstract class AbstractLoggingAspect {
     protected final Logger logger = LoggerFactory.getLogger(getClass());
     protected final ObjectMapper objectMapper = new ObjectMapper();
 
-    protected Object logMethod(ProceedingJoinPoint joinPoint, String annotationType) throws Throwable {
+    private final String annotationType;
+    private final String entryMessage;
+    private final String exitMessage;
+    private final String errorMessage;
+
+    protected AbstractLoggingAspect(String annotationType, String entryMessage, String exitMessage, String errorMessage) {
+        this.annotationType = annotationType;
+        this.entryMessage = entryMessage;
+        this.exitMessage = exitMessage;
+        this.errorMessage = errorMessage;
+    }
+
+    protected Object logMethod(ProceedingJoinPoint joinPoint) throws Throwable {
         String methodName = joinPoint.getSignature().getName();
         String className = joinPoint.getTarget().getClass().getSimpleName();
         String parameters = formatParameters(joinPoint);
-        
-        logEntry(annotationType, methodName, className, parameters);
-        
+
+        logEntry(methodName, className, parameters);
+
         try {
             Object result = joinPoint.proceed();
             String resultString = formatResult(result);
-            logExit(annotationType, methodName, className, resultString);
+            logExit(methodName, className, resultString);
             return result;
         } catch (Exception e) {
-            logError(annotationType, methodName, className, e);
+            logError(methodName, className, e);
             throw e;
         }
     }
 
     private String formatParameters(ProceedingJoinPoint joinPoint) {
-        try {
-            MethodSignature signature = (MethodSignature) joinPoint.getSignature();
-            Method method = signature.getMethod();
-            String[] parameterNames = signature.getParameterNames();
-            Object[] args = joinPoint.getArgs();
+        MethodSignature signature = (MethodSignature) joinPoint.getSignature();
+        Method method = signature.getMethod();
+        Object[] args = joinPoint.getArgs();
 
-            return Arrays.stream(args)
-                .map(arg -> {
-                    try {
-                        return objectMapper.writeValueAsString(arg);
-                    } catch (Exception e) {
-                        return String.valueOf(arg);
-                    }
-                })
-                .collect(Collectors.joining(", "));
-        } catch (Exception e) {
-            return "Impossible de formater les paramètres";
-        }
+        return Arrays.stream(args)
+            .map(arg -> {
+                try {
+                    return objectMapper.writeValueAsString(arg);
+                } catch (Exception e) {
+                    return "[Serialization Error: " + e.getMessage() + "]";
+                }
+            })
+            .collect(Collectors.joining(", "));
     }
+
+
 
     private String formatResult(Object result) {
         try {
@@ -64,7 +73,15 @@ public abstract class AbstractLoggingAspect {
         }
     }
 
-    protected abstract void logEntry(String annotationType, String methodName, String className, String parameters);
-    protected abstract void logExit(String annotationType, String methodName, String className, String result);
-    protected abstract void logError(String annotationType, String methodName, String className, Exception e);
-} 
+    protected void logEntry(String methodName, String className, String parameters) {
+        logger.info(entryMessage, annotationType, className, methodName, parameters);
+    }
+
+    protected void logExit(String methodName, String className, String result) {
+        logger.info(exitMessage, annotationType, className, methodName, result);
+    }
+
+    protected void logError(String methodName, String className, Exception e) {
+        logger.error(errorMessage, annotationType, className, methodName, e.getMessage());
+    }
+}
