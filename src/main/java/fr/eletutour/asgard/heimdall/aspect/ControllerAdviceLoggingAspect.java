@@ -8,30 +8,19 @@ import org.springframework.stereotype.Component;
 
 @Aspect
 @Component
-@ConditionalOnProperty(name = "heimdall.logging.controlleradvice.enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnProperty(name = "heimdall.logging.controlleradvice.enabled", havingValue = "true")
 public class ControllerAdviceLoggingAspect extends AbstractLoggingAspect {
 
     public ControllerAdviceLoggingAspect() {
+        super("ControllerAdvice",
+              "⚠️ [{}] Début du traitement d'exception: {}#{} - Paramètres: {}",
+              "✅ [{}] Fin du traitement d'exception: {}#{} - Résultat: {}",
+              "💥 [{}] Erreur dans le traitement d'exception: {}#{} - Erreur: {}");
         logger.info("ControllerAdviceLoggingAspect chargé");
     }
 
     @Around("@within(org.springframework.web.bind.annotation.ControllerAdvice)")
     public Object logControllerAdvice(ProceedingJoinPoint joinPoint) throws Throwable {
-        return logMethod(joinPoint, "ControllerAdvice");
-    }
-
-    @Override
-    protected void logEntry(String annotationType, String methodName, String className, String parameters) {
-        logger.info("⚠️ [{}] Début du traitement d'exception: {}#{} - Paramètres: {}", annotationType, className, methodName, parameters);
-    }
-
-    @Override
-    protected void logExit(String annotationType, String methodName, String className, String result) {
-        logger.info("✅ [{}] Fin du traitement d'exception: {}#{} - Résultat: {}", annotationType, className, methodName, result);
-    }
-
-    @Override
-    protected void logError(String annotationType, String methodName, String className, Exception e) {
-        logger.error("💥 [{}] Erreur dans le traitement d'exception: {}#{} - Erreur: {}", annotationType, className, methodName, e.getMessage());
+        return logMethod(joinPoint);
     }
 }
