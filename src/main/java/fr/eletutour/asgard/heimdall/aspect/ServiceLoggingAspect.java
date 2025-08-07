@@ -8,30 +8,19 @@ import org.springframework.stereotype.Component;
 
 @Aspect
 @Component
-@ConditionalOnProperty(name = "heimdall.logging.service.enabled", havingValue = "true", matchIfMissing = false)
+@ConditionalOnProperty(name = "heimdall.logging.service.enabled", havingValue = "true")
 public class ServiceLoggingAspect extends AbstractLoggingAspect {
 
     public ServiceLoggingAspect() {
+        super("Service",
+              "⚙️ [{}] Début du traitement métier: {}#{} - Paramètres: {}",
+              "🔧 [{}] Fin du traitement métier: {}#{} - Résultat: {}",
+              "💥 [{}] Erreur métier: {}#{} - Erreur: {}");
         logger.info("ServiceLoggingAspect chargé");
     }
 
     @Around("within(@org.springframework.stereotype.Service *)")
     public Object logService(ProceedingJoinPoint joinPoint) throws Throwable {
-        return logMethod(joinPoint, "Service");
-    }
-
-    @Override
-    protected void logEntry(String annotationType, String methodName, String className, String parameters) {
-        logger.info("⚙️ [{}] Début du traitement métier: {}#{} - Paramètres: {}", annotationType, className, methodName, parameters);
-    }
-
-    @Override
-    protected void logExit(String annotationType, String methodName, String className, String result) {
-        logger.info("🔧 [{}] Fin du traitement métier: {}#{} - Résultat: {}", annotationType, className, methodName, result);
-    }
-
-    @Override
-    protected void logError(String annotationType, String methodName, String className, Exception e) {
-        logger.error("💥 [{}] Erreur métier: {}#{} - Erreur: {}", annotationType, className, methodName, e.getMessage());
+        return logMethod(joinPoint);
     }
 }
