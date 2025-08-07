@@ -2,6 +2,7 @@
 <div align="center">
   <img width="440" alt="image" src="heimdall.png" />
 </div>
+
 ## Description
 Heimdall est un module de logging avancé pour les applications Spring Boot qui permet de tracer automatiquement l'exécution des méthodes annotées avec les stéréotypes Spring courants.
 
